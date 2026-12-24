@@ -2,7 +2,13 @@ import math
 
 import pytest
 
-from diffdrive.kinematics import forward, integrate_pose, inverse, saturate
+from diffdrive.kinematics import (
+    forward,
+    integrate_pose,
+    inverse,
+    odometry_from_ticks,
+    saturate,
+)
 
 L = 0.30    #jarak antar-roda (m)
 
@@ -30,3 +36,29 @@ def test_inverse_kebalikan_forward():
     vl, vr = inverse(0.4, 0.8, L)
     v, w = forward(vl, vr, L)
     assert (v, w) == (pytest.approx(0.4), pytest.approx(0.8))
+
+def test_odometry_maju_lurus():
+    ds, dtheta = odometry_from_ticks(
+        360, 360, 360, 0.05, 0.30
+    )
+
+    assert ds == pytest.approx(2.0 * math.pi * 0.05)
+    assert dtheta == pytest.approx(0.0)
+
+def test_odometry_putar_di_tempat():
+    ds, dtheta = odometry_from_ticks(
+        -180, 180, 360, 0.05, 0.30
+    )
+
+    assert ds == pytest.approx(0.0)
+    assert dtheta == pytest.approx(math.pi / 3)
+
+def test_odometry_parameter_invalid():
+    with pytest.raises(ValueError):
+        odometry_from_ticks(360, 360, 0, 0.05, 0.30)
+
+    with pytest.raises(ValueError):
+        odometry_from_ticks(360, 360, 360, 0.0, 0.30)
+
+    with pytest.raises(ValueError):
+        odometry_from_ticks(360, 360, 360, 0.05, 0.0)
